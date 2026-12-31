@@ -22,6 +22,19 @@ jobs:
         shell: pwsh
         run: ./windows/build-msix.ps1
 
+      - name: Smoke-test WebView2 multi-download
+        shell: pwsh
+        run: |
+          dotnet build windows/download-probe/DownloadProbe.csproj -c Release -o "$env:RUNNER_TEMP/download-probe"
+          if ($LASTEXITCODE -ne 0) { throw "probe build failed" }
+          $probe = Start-Process -FilePath "$env:RUNNER_TEMP/download-probe/DownloadProbe.exe" -Wait -PassThru
+          $resultPath = "$env:RUNNER_TEMP/download-probe/probe-result.txt"
+          if (Test-Path $resultPath) { Get-Content $resultPath }
+          $scriptPath = "$env:RUNNER_TEMP/download-probe/probe-script-result.txt"
+          if (Test-Path $scriptPath) { Write-Host "probe-script-result: $(Get-Content $scriptPath)" }
+          Write-Host "probe-exit=$($probe.ExitCode)"
+          if ($probe.ExitCode -ne 0) { throw "WebView2 multi-download probe failed" }
+
       - name: Upload MSIX artifact
         uses: actions/upload-artifact@v4
         with:

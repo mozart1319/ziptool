@@ -24,7 +24,7 @@ namespace MozaZipToolHost
 
         public MainForm()
         {
-            Text = "Moza ZipTool";
+            Text = "Moza ZipExtract";
             Width = 1100;
             Height = 800;
             MinimumSize = new Size(360, 520);
@@ -39,7 +39,7 @@ namespace MozaZipToolHost
                 }
                 catch (Exception)
                 {
-                    Text = "Moza ZipTool - WebView2 unavailable";
+                    Text = "Moza ZipExtract - WebView2 unavailable";
                 }
             };
         }
@@ -52,7 +52,7 @@ namespace MozaZipToolHost
             }
             else
             {
-                Text = "Moza ZipTool - WebView2 unavailable";
+                Text = "Moza ZipExtract - WebView2 unavailable";
             }
         }
     }

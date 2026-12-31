@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace DownloadProbe
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static int Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            var form = new ProbeForm();
+            Application.Run(form);
+            return form.ExitCode;
+        }
+    }
+
+    internal sealed class ProbeForm : Form
+    {
+        private const string StartUrl = "https://mozart1319.github.io/ziptool/";
+        private readonly WebView2 _webView = new WebView2();
+        private readonly string _outDir;
+        private readonly Timer _timer;
+        private int _completed;
+        private int _started;
+        private bool _finished;
+        public int ExitCode { get; private set; }
+
+        public ProbeForm()
+        {
+            Text = "DownloadProbe";
+            Width = 900;
+            Height = 640;
+            _outDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-downloads");
+            Directory.CreateDirectory(_outDir);
+            _webView.Dock = DockStyle.Fill;
+            _webView.CoreWebView2InitializationCompleted += OnInitCompleted;
+            Controls.Add(_webView);
+            _timer = new Timer { Interval = 60000 };
+            _timer.Tick += (s, e) => Finish(false, "timeout started=" + _started + " completed=" + _completed);
+            Shown += async (s, e) =>
+            {
+                _timer.Start();
+                try { await _webView.EnsureCoreWebView2Async(); }
+                catch (Exception ex) { Finish(false, "webview2 unavailable: " + ex.Message); }
+            };
+        }
+
+        private void OnInitCompleted(object sender, CoreWebView2InitializationCompletedEventArgs e)
+        {
+            if (!e.IsSuccess)
+            {
+                Finish(false, "webview2 init failed");
+                return;
+            }
+            _webView.CoreWebView2.DownloadStarting += OnDownloadStarting;
+            _webView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
+            _webView.CoreWebView2.Navigate(StartUrl);
+        }
+
+        private void OnDownloadStarting(object sender, CoreWebView2DownloadStartingEventArgs args)
+        {
+            _started++;
+            try
+            {
+                var name = Path.GetFileName(args.DownloadOperation.SuggestedFileName);
+                if (string.IsNullOrEmpty(name)) name = "probe" + _started + ".txt";
+                args.ResultFilePath = Path.Combine(_outDir, name);
+            }
+            catch (Exception) { }
+            args.DownloadOperation.StateChanged += (s, ev) =>
+            {
+                var op = (CoreWebView2DownloadOperation)s;
+                if (op.State == CoreWebView2DownloadState.Completed ||
+                    op.State == CoreWebView2DownloadState.Error ||
+                    op.State == CoreWebView2DownloadState.Canceled)
+                {
+                    _completed++;
+                    if (_completed >= 4) Finish(true, "started=" + _started + " completed=" + _completed);
+                }
+            };
+        }
+
+        private async void OnNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (!e.IsSuccess)
+            {
+                Finish(false, "navigation failed");
+                return;
+            }
+            const string script =
+                "(async () => {"
+                + " const ds = (typeof DecompressionStream !== 'undefined') ? 'yes' : 'no';"
+                + " const names = ['probe1.txt','probe2.txt','probe3.txt','probe4.txt'];"
+                + " for (let i = 0; i < names.length; i++) {"
+                + "   const b = new Blob(['probe-' + (i + 1)], { type: 'text/plain' });"
+                + "   const u = URL.createObjectURL(b);"
+                + "   const a = document.createElement('a');"
+                + "   a.href = u; a.download = names[i]; document.body.appendChild(a); a.click(); a.remove();"
+                + "   await new Promise(r => setTimeout(r, 500));"
+                + " }"
+                + " return 'decompression:' + ds + ':clicked4';"
+                + " })()";
+            string result = "";
+            try { result = await _webView.CoreWebView2.ExecuteScriptAsync(script); }
+            catch (Exception ex) { result = "script-error:" + ex.Message; }
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-script-result.txt"), result ?? "");
+        }
+
+        private void Finish(bool ok, string message)
+        {
+            if (_finished) return;
+            _finished = true;
+            _timer.Stop();
+            var files = new List<string>();
+            int present = 0;
+            for (int i = 1; i <= 4; i++)
+            {
+                var p = Path.Combine(_outDir, "probe" + i + ".txt");
+                bool exists = File.Exists(p) && new FileInfo(p).Length > 0;
+                if (exists) present++;
+                files.Add("probe" + i + ".txt=" + (exists ? "ok" : "missing"));
+            }
+            bool pass = ok && present == 4;
+            ExitCode = pass ? 0 : 1;
+            var text = "PROBE " + (pass ? "PASS" : "FAIL") + " " + message
+                + " present=" + present + "/4 " + string.Join(" ", files);
+            try
+            {
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-result.txt"), text);
+                Console.WriteLine(text);
+            }
+            catch (Exception) { }
+            Application.Exit();
+        }
+    }
+}

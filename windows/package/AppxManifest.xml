@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
-  <Identity Name="MozaCreator.MozaZipTool" Publisher="CN=4F159005-4F27-47FC-BF7D-B25C1CA5B5C2" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="MozaCreator.MozaZipExtract" Publisher="CN=4F159005-4F27-47FC-BF7D-B25C1CA5B5C2" Version="1.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Moza ZipTool</DisplayName>
+    <DisplayName>Moza ZipExtract</DisplayName>
     <PublisherDisplayName>Moza Creator</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -14,7 +14,7 @@
   </Resources>
   <Applications>
     <Application Id="App" Executable="MozaZipTool.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Moza ZipTool" Description="Offline ZIP tool. Open a ZIP file, list and extract its files one by one or all at once, or pick files and download them packed as one ZIP. ZIP files only, no other archive formats, no encryption, no account, no uploads, no subscription." BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+      <uap:VisualElements DisplayName="Moza ZipExtract" Description="Offline ZIP tool. Open a ZIP file, list and extract its files one by one or all at once, or pick files and download them packed as one ZIP. ZIP files only, no other archive formats, no encryption, no account, no uploads, no subscription." BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
     </Application>
