@@ -69,8 +69,9 @@ namespace DownloadProbe
             _started++;
             try
             {
-                var name = Path.GetFileName(args.SuggestedFileName);
-                if (string.IsNullOrEmpty(name)) name = "probe" + _started + ".txt";
+                // This WebView2 SDK has no SuggestedFileName, so name downloads
+                // by download order: probe1.txt ... probe4.txt (matches Finish).
+                var name = "probe" + _started + ".txt";
                 args.ResultFilePath = Path.Combine(_outDir, name);
             }
             catch (Exception) { }
