@@ -69,7 +69,7 @@ namespace DownloadProbe
             _started++;
             try
             {
-                var name = Path.GetFileName(args.DownloadOperation.SuggestedFileName);
+                var name = Path.GetFileName(args.SuggestedFileName);
                 if (string.IsNullOrEmpty(name)) name = "probe" + _started + ".txt";
                 args.ResultFilePath = Path.Combine(_outDir, name);
             }
@@ -78,8 +78,7 @@ namespace DownloadProbe
             {
                 var op = (CoreWebView2DownloadOperation)s;
                 if (op.State == CoreWebView2DownloadState.Completed ||
-                    op.State == CoreWebView2DownloadState.Error ||
-                    op.State == CoreWebView2DownloadState.Canceled)
+                    op.State == CoreWebView2DownloadState.Interrupted)
                 {
                     _completed++;
                     if (_completed >= 4) Finish(true, "started=" + _started + " completed=" + _completed);
