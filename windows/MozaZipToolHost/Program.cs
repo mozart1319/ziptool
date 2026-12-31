@@ -48,6 +48,10 @@ namespace MozaZipToolHost
         {
             if (e.IsSuccess)
             {
+                // Extract all triggers several downloads in quick succession.
+                // WebView2 blocks those by default unless the host allows the
+                // MultipleAutomaticDownloads permission for our own origin.
+                _webView.CoreWebView2.PermissionRequested += OnPermissionRequested;
                 _webView.CoreWebView2.Navigate(StartUrl);
             }
             else
@@ -55,5 +59,21 @@ namespace MozaZipToolHost
                 Text = "Moza ZipExtract - WebView2 unavailable";
             }
         }
+
+        private void OnPermissionRequested(object sender, CoreWebView2PermissionRequestedEventArgs args)
+        {
+            if (args.PermissionKind != CoreWebView2PermissionKind.MultipleAutomaticDownloads)
+            {
+                return;
+            }
+            Uri uri;
+            if (Uri.TryCreate(args.Uri, UriKind.Absolute, out uri)
+                && string.Equals(uri.Host, "mozart1319.github.io", StringComparison.OrdinalIgnoreCase))
+            {
+                args.State = CoreWebView2PermissionState.Allow;
+                try { args.SavesInProfile = false; } catch (Exception) { }
+            }
+        }
+
     }
 }

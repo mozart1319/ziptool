@@ -32,6 +32,7 @@ namespace DownloadProbe
         private int _started;
         private bool _finished;
         private bool _scriptStarted;
+        private readonly List<string> _permLog = new List<string>();
         public int ExitCode { get; private set; }
 
         public ProbeForm()
@@ -61,9 +62,20 @@ namespace DownloadProbe
                 Finish(false, "webview2 init failed");
                 return;
             }
+            _webView.CoreWebView2.PermissionRequested += OnPermissionRequested;
             _webView.CoreWebView2.DownloadStarting += OnDownloadStarting;
             _webView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
             _webView.CoreWebView2.Navigate(StartUrl);
+        }
+
+        private void OnPermissionRequested(object sender, CoreWebView2PermissionRequestedEventArgs args)
+        {
+            _permLog.Add(args.PermissionKind + ":" + args.Uri + ":user=" + args.IsUserInitiated);
+            if (args.PermissionKind == CoreWebView2PermissionKind.MultipleAutomaticDownloads)
+            {
+                args.State = CoreWebView2PermissionState.Allow;
+                try { args.SavesInProfile = false; } catch (Exception) { }
+            }
         }
 
         private void OnDownloadStarting(object sender, CoreWebView2DownloadStartingEventArgs args)
@@ -121,7 +133,7 @@ namespace DownloadProbe
                         + " return 'clicked" + i + "'; })()";
                     string r = await _webView.CoreWebView2.ExecuteScriptAsync(one);
                     log.Add("download" + i + "=" + r);
-                    await Task.Delay(700);
+                    await Task.Delay(400);
                 }
             }
             catch (Exception ex) { log.Add("script-error:" + ex.Message); }
@@ -149,7 +161,8 @@ namespace DownloadProbe
             bool pass = ok && present == 4;
             ExitCode = pass ? 0 : 1;
             var text = "PROBE " + (pass ? "PASS" : "FAIL") + " " + message
-                + " present=" + present + "/4 " + string.Join(" ", files);
+                + " present=" + present + "/4 " + string.Join(" ", files)
+                + " perms=[" + string.Join(";", _permLog) + "]";
             try
             {
                 File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-result.txt"), text);
