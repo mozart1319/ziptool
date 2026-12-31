@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZIP Tool — Extract and Create ZIP Files Offline</title>
+<meta name="description" content="Open a ZIP file, list and extract its files, or pick files and create one ZIP download. ZIP only, fully offline in your browser. No other archive formats, no encryption, no account. USD 6.99 one-time.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>ZIP Tool — Extract and Create ZIP Files Offline</h1>
+  <p class="price">USD 6.99 one-time purchase. No subscription, no account, no renewal.</p>
+  <p>Pick a <strong>.zip</strong> file to see every file inside it and extract them one by one or all at once — or pick your own files and download them packed as one ZIP. Everything happens in this browser tab on this device; your files are never uploaded.</p>
+  <ul class="exclusions">
+    <li>ZIP only — no RAR, 7z, TAR, ISO or other archive formats</li>
+    <li>No encryption or ZIP passwords — encrypted entries are reported, not opened</li>
+    <li>No in-archive editing or preview, no Explorer right-click menu, no format conversion</li>
+    <li>No password manager, no system cleaner, no compression-ratio promises — files you pack are stored as-is inside the ZIP</li>
+    <li>No account, uploads, cloud or sync — nothing is kept after you close the page</li>
+  </ul>
+</header>
+
+<main>
+  <section class="panel" id="extractPanel">
+    <h2>1. Extract a ZIP file</h2>
+    <label class="file-label">ZIP file to open
+      <input id="openZip" type="file" accept=".zip,application/zip,application/x-zip-compressed">
+    </label>
+    <div id="entryList" class="entry-list"></div>
+    <div class="row buttons">
+      <button id="extractAllBtn" type="button" disabled>Extract all files</button>
+    </div>
+    <p class="hint">Folders inside the ZIP are flattened on extract: only the file name is used, so nothing can write outside your downloads folder. If two files share a name, the later one downloads with a (2), (3) suffix instead of overwriting the first. If your browser blocks multiple downloads at once, use the Extract button on each file.</p>
+  </section>
+
+  <section class="panel" id="createPanel">
+    <h2>2. Create a ZIP file</h2>
+    <label class="file-label">Files to pack (you can pick several)
+      <input id="createFiles" type="file" multiple>
+    </label>
+    <div id="pickedList" class="entry-list"></div>
+    <label class="name-label">ZIP file name
+      <input id="outputName" type="text" value="archive.zip" maxlength="80">
+    </label>
+    <div class="row buttons">
+      <button id="createBtn" type="button" disabled>Create ZIP and download</button>
+      <button id="clearPickedBtn" type="button" disabled>Clear picked files</button>
+    </div>
+    <p class="hint">The ZIP name must end in .zip and cannot contain / \\ : * ? " &lt; &gt; | characters. Files are packed with their plain file names; duplicates get a (2), (3) suffix.</p>
+  </section>
+
+  <p id="status" role="status"></p>
+
+  <section class="panel steps">
+    <h2>How it works</h2>
+    <ol>
+      <li>Extract: open a ZIP and the tool reads its central directory, lists every entry with its size, then unpacks Store and Deflate entries and checks each file's size and CRC before downloading it.</li>
+      <li>Create: pick files, name the ZIP, and download one archive containing exactly those files.</li>
+      <li>Close the page and everything is gone: no copy of your ZIP or your files is kept anywhere.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>Privacy details: <a href="./PRIVACY.md">PRIVACY.md</a>. Planned Microsoft Store price: USD 6.99 one-time.</p>
+</footer>
+<script src="./app.js"></script>
+</body>
+</html>
