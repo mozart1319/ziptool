@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -30,6 +31,7 @@ namespace DownloadProbe
         private int _completed;
         private int _started;
         private bool _finished;
+        private bool _scriptStarted;
         public int ExitCode { get; private set; }
 
         public ProbeForm()
@@ -89,28 +91,45 @@ namespace DownloadProbe
 
         private async void OnNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
+            if (_scriptStarted) return;
+            _scriptStarted = true;
             if (!e.IsSuccess)
             {
                 Finish(false, "navigation failed");
                 return;
             }
-            const string script =
-                "(async () => {"
-                + " const ds = (typeof DecompressionStream !== 'undefined') ? 'yes' : 'no';"
-                + " const names = ['probe1.txt','probe2.txt','probe3.txt','probe4.txt'];"
-                + " for (let i = 0; i < names.length; i++) {"
-                + "   const b = new Blob(['probe-' + (i + 1)], { type: 'text/plain' });"
-                + "   const u = URL.createObjectURL(b);"
-                + "   const a = document.createElement('a');"
-                + "   a.href = u; a.download = names[i]; document.body.appendChild(a); a.click(); a.remove();"
-                + "   await new Promise(r => setTimeout(r, 500));"
-                + " }"
-                + " return 'decompression:' + ds + ':clicked4';"
-                + " })()";
-            string result = "";
-            try { result = await _webView.CoreWebView2.ExecuteScriptAsync(script); }
-            catch (Exception ex) { result = "script-error:" + ex.Message; }
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-script-result.txt"), result ?? "");
+            // Trigger one download per ExecuteScriptAsync call, sequentially from
+            // C# (awaiting each script and a pause between), instead of one async
+            // page script: WebView2 serializes a returned Promise as {} and the
+            // in-page loop stopped after the first download
+            // (PROBE FAIL timeout started=1 present=1/4, script-result {}).
+            var log = new List<string>();
+            try
+            {
+                string env = await _webView.CoreWebView2.ExecuteScriptAsync(
+                    "'href=' + location.href + ' ds=' + (typeof DecompressionStream !== 'undefined' ? 'yes' : 'no')");
+                log.Add("env=" + env);
+                for (int i = 1; i <= 4; i++)
+                {
+                    string one =
+                        "(function(){"
+                        + " var b = new Blob(['probe-" + i + "'], { type: 'text/plain' });"
+                        + " var u = URL.createObjectURL(b);"
+                        + " var a = document.createElement('a');"
+                        + " a.href = u; a.download = 'probe" + i + ".txt';"
+                        + " document.body.appendChild(a); a.click(); a.remove();"
+                        + " return 'clicked" + i + "'; })()";
+                    string r = await _webView.CoreWebView2.ExecuteScriptAsync(one);
+                    log.Add("download" + i + "=" + r);
+                    await Task.Delay(700);
+                }
+            }
+            catch (Exception ex) { log.Add("script-error:" + ex.Message); }
+            try
+            {
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "probe-script-result.txt"), string.Join("\n", log));
+            }
+            catch (Exception) { }
         }
 
         private void Finish(bool ok, string message)
